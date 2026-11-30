@@ -20,7 +20,7 @@
     <small>¡Llegaste a lo más alto! Sigue sumando copas para el ranking.</small>
     {% endif %}
   </div>
-  <div class="ah-jugar"><a class="boton primario grande-btn" href="/escalera/buscar">{{ ico('swords') }} Jugar partido</a></div>
+  <div class="ah-jugar"><a class="boton primario grande-btn" href="/relampago">{{ ico('zap') }} Jugar partido</a></div>
   <p class="ah-ayuda">Ganas ~{{ esc.victoria }} copas y pierdes ~{{ esc.derrota }}. Te buscamos un rival con copas parecidas.
     {% if esc.piso %}No bajas de {{ esc.piso|miles }} copas (ya llegaste a esta cancha).{% endif %}</p>
 </section>
@@ -112,20 +112,23 @@
       const r = await api(`/api/sobres-tiempo/${b.dataset.id}/${b.dataset.a}`, {});
       sobres = r.sobres; base = Date.now(); pintar();
       if (r.monedas !== undefined) FGM.monedas(r.monedas);
-      if (r.cartas) mostrar(r.cartas);
+      if (r.cartas) mostrar(r.cartas, r.tecnicos || []);
     } catch (er) { toast(er.message, {error: true}); b.disabled = false; }
   };
 
   // las cartas aparecen de a una
-  function mostrar(cartas) {
+  function mostrar(cartas, tecnicos = []) {
     const caja = $('sobre-caja');
     // las especiales (estrella, crack) al final, con su celebración cuando aparecen
     const RC = FGM.RANGO_CALIDAD;
     cartas = cartas.slice().sort((a, b) => (RC[a.calidad] || 0) - (RC[b.calidad] || 0) || a.ovr - b.ovr);
+    // técnicos de colección (prueba del Partido Relámpago): al final, después de los jugadores
+    const dts = tecnicos.map((t, i) => `<div class="sa-carta" style="animation-delay:${(cartas.length + i) * 0.35}s">${FGM.tecnico(t, true)}
+       <small class="sa-nueva">¡Técnico nuevo! · ${FGM.esc(t.formacion)}</small></div>`).join('');
     caja.innerHTML = `<h2>¡Sobre abierto!</h2><div class="sa-cartas">${cartas.map((c, i) =>
       `<div class="sa-carta${c.calidad === 'estrella' || c.calidad === 'crack' ? ' calidad-' + c.calidad : ''}" style="animation-delay:${i * 0.35}s">${carta({...c, pos: c.pos}, {grande: true})}
        ${c.calidad === 'crack' ? '<span class="etiqueta-calidad crack">CRACK</span>' : c.calidad === 'estrella' ? '<span class="etiqueta-calidad estrella">ESTRELLA</span>' : ''}
-       ${c.repetida ? '<small class="sa-rep">Repetida: sirve para mejorar</small>' : '<small class="sa-nueva">Nueva</small>'}</div>`).join('')}</div>
+       ${c.repetida ? '<small class="sa-rep">Repetida: sirve para mejorar</small>' : '<small class="sa-nueva">Nueva</small>'}</div>`).join('')}${dts}</div>
       <div class="fila"><a class="boton" href="/inventario">Ver inventario</a><button class="primario" id="sa-ok">Seguir</button></div>`;
     $('sobre-modal').hidden = false;
     cartas.forEach((c, i) => setTimeout(() => FGM.celebrar(c.calidad, c.completo), i * 350 + 450));

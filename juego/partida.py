@@ -1055,9 +1055,103 @@ class Partida:
         rng = self._rng("sobre", n_mov)
         self._mover_monedas(-precio, sobre["nombre"])
         nuevos, objetos = self._llenar_sobre(rng, sobre, self.cancha)
+        tecnico = self._sortear_tecnico(rng, clave)
         self.con.commit()
         self.ultimos_objetos = objetos
-        return {"cartas": [f for f in self.plantel() if f.pid in nuevos], "objetos": objetos}
+        return {"cartas": [f for f in self.plantel() if f.pid in nuevos], "objetos": objetos,
+                "tecnicos": [tecnico] if tecnico else []}
+
+    # ------------------------------------------------------------ tutorial y misiones (juego/misiones.py)
+
+    def misiones(self) -> dict:
+        from juego import misiones as MIS
+        return MIS.vista(self._get("misiones") or {})
+
+    def anotar_mision(self, evento: str, n: int = 1):
+        """Suma progreso a las misiones de ese evento (ver_plantel, relampago_ganado, goles...)."""
+        from juego import misiones as MIS
+        if n <= 0:
+            return
+        self._set("misiones", MIS.anotar(self._get("misiones") or {}, evento, int(n)))
+        self.con.commit()
+
+    def cobrar_mision(self, clave: str) -> int:
+        from juego import misiones as MIS
+        try:
+            estado, monto = MIS.cobrar(self._get("misiones") or {}, clave)
+        except ValueError as e:
+            raise ErrorJuego(str(e))
+        self._set("misiones", estado)
+        titulo = next((m[1] for m in MIS.TUTORIAL + MIS.DIARIAS if m[0] == clave), clave)
+        self._mover_monedas(monto, f"Misión: {titulo}")
+        self.con.commit()
+        return monto
+
+    def marcar_tutorial(self, campo: str):
+        """campo: 'saltado' (no mostrar más la guía) o 'bienvenida_vista' (ya vio la bienvenida)."""
+        estado = self._get("misiones") or {}
+        estado[campo] = True
+        self._set("misiones", estado)
+        self.con.commit()
+
+    @property
+    def es_nuevo(self) -> bool:
+        """Club recién creado: todavía no juega por copas."""
+        return not self.historial_escalera and self.copas == 0
+
+    def abrir_sobre_bienvenida(self) -> dict:
+        """Sobre de bienvenida (una sola vez, gratis): un jugador bueno de cada línea (arquero, defensa, volante y
+        delantero) para cubrir todas las posiciones, y tu primer técnico."""
+        from juego import tecnicos as TEC
+        if self._get("bienvenida_abierta"):
+            raise ErrorJuego("Ya abriste tu sobre de bienvenida.")
+        rng = random.Random()
+        excluir, nuevos = set(), []
+        for ln in ("POR", "DEF", "MED", "DEL"):
+            carta_id = self._carta_por_cuantil(rng, ESC.cuantil_calidad(rng, self.cancha, "buena"), ln, excluir,
+                                               todas=self.cancha >= ESC.CANCHA_TODAS_LAS_LIGAS)
+            if carta_id is None:
+                continue
+            excluir.add(carta_id)
+            nuevos.append(self.con.execute("INSERT INTO plantilla (equipo_id, carta_id) VALUES (?, ?)",
+                                           (self.usuario_id, carta_id)).lastrowid)
+            self.calidades[nuevos[-1]] = "buena"
+        tecnico = TEC.sortear(rng, "buena", self.pais, False, set(self.tecnicos_mios)) if TEC.todos() else None
+        if tecnico:
+            self.sumar_tecnico(tecnico["id_365"])
+            if not self._get("tecnico"):
+                self._set("tecnico", str(tecnico["id_365"]))
+        self._set("bienvenida_abierta", True)
+        self.con.commit()
+        self.anotar_mision("sobre_bienvenida")
+        orden = {"POR": 0, "DEF": 1, "MED": 2, "DEL": 3}
+        cartas = sorted((f for f in self.plantel() if f.pid in nuevos), key=lambda f: orden[linea(f.carta.posicion)])
+        return {"cartas": cartas, "tecnicos": [tecnico] if tecnico else []}
+
+    # ------------------------------------------------------------ técnicos (prueba local del Partido Relámpago)
+
+    @property
+    def tecnicos_mios(self) -> list[str]:
+        """Ids (365Scores) de los técnicos de tu colección, el más nuevo primero."""
+        return [str(t) for t in (self._get("tecnicos_mios") or [])]
+
+    def sumar_tecnico(self, tid) -> bool:
+        mios = self.tecnicos_mios
+        if str(tid) in mios:
+            return False
+        self._set("tecnicos_mios", [str(tid)] + mios)
+        return True
+
+    def _sortear_tecnico(self, rng: random.Random, clave_sobre: str) -> dict | None:
+        """Un técnico de colección que puede venir en el sobre (aparte de los jugadores; nunca repetido)."""
+        from juego import tecnicos as TEC
+        if not TEC.todos() or rng.random() >= TEC.PROB_TECNICO.get(clave_sobre, 0):
+            return None
+        calidad = ESC.calidad_sobre(rng, economia.SOBRES[clave_sobre]["probabilidades"])
+        tec = TEC.sortear(rng, calidad, self.pais, self.cancha >= ESC.CANCHA_TODAS_LAS_LIGAS, set(self.tecnicos_mios))
+        if tec:
+            self.sumar_tecnico(tec["id_365"])
+        return tec
 
     def _llenar_sobre(self, rng: random.Random, sobre: dict, cancha: int) -> tuple[list[int], list[dict]]:
         """Cartas (calidad según las probabilidades del sobre y tu cancha) y, aparte, escudos o estadios
@@ -1231,6 +1325,12 @@ class Partida:
         fijo = next((por_pid[p].carta.nombre for p in pids if por_pid[p].carta.nombre in INTRANSFERIBLES), None)
         if fijo:
             raise ErrorJuego(f"{fijo} es intransferible: no se puede vender.")
+        # los de tu alineación activa (titulares y suplentes) no se venden: así nadie queda sin equipo para jugar
+        en_alineacion = [por_pid[p] for p in pids if por_pid[p].puesto is not None and por_pid[p].puesto < 11 + SUPLENTES]
+        if en_alineacion:
+            nombres_once = ", ".join(f.carta.nombre_corto for f in en_alineacion[:3]) + ("…" if len(en_alineacion) > 3 else "")
+            raise ErrorJuego(f"{nombres_once} {'está' if len(en_alineacion) == 1 else 'están'} en tu alineación: "
+                             "sácalo del once o de la banca antes de venderlo.")
         if len(fichas) - len(pids) < PLANTEL_MINIMO:
             raise ErrorJuego(f"Necesitas al menos {PLANTEL_MINIMO} jugadores en el plantel.")
         arqueros = sum(f.carta.posicion == "GK" for f in fichas) - sum(por_pid[p].carta.posicion == "GK" for p in pids)
@@ -1665,6 +1765,19 @@ class Partida:
         self.con.commit()
         return resumen
 
+    def resultado_relampago(self, resultado: str, goles: int, goles_rival: int, rival: str, rival_copas: int,
+                            penales: list | None = None) -> dict:
+        """Partido Relámpago (prueba): se jugó en el navegador contra un bot de tu cancha; copas, monedas y sobre
+        como cualquier partido por copas. `resultado` ya incluye los penales."""
+        resumen = self._premiar_escalera(resultado, goles, rival_copas, rival, "bot")
+        resumen["modo"] = "relampago"
+        if penales:
+            resumen["penales"] = penales
+        self._set("historial_escalera", ([{"partido": None, "goles": [goles, goles_rival], **resumen}]
+                                         + (self._get("historial_escalera") or []))[:30])
+        self.con.commit()
+        return resumen
+
     def _premiar_escalera(self, resultado: str, goles: int, rival_copas: int, rival: str, rival_tipo: str) -> dict:
         antes, cancha_antes = self.copas, self.cancha
         delta = ESC.cambio_copas(antes, rival_copas, resultado)
@@ -1744,6 +1857,8 @@ class Partida:
         rng = random.Random()
         # los sobres por tiempo traen solo cartas (los objetos salen en los de la tienda)
         nuevos, _ = self._llenar_sobre(rng, {**ESC.SOBRES_TIEMPO[estado["tipo"]], "objetos": (0, 0)}, estado["cancha"])
+        tecnico = self._sortear_tecnico(rng, estado["tipo"]) if estado["tipo"] in economia.SOBRES else None
+        self.ultimos_tecnicos = [tecnico] if tecnico else []
         self._set("sobres_tiempo", [s for s in self._get("sobres_tiempo") or [] if s["id"] != sobre_id])
         self.con.commit()
         por_pid = {f.pid: f for f in self.plantel()}

@@ -239,8 +239,9 @@
       </div>
       <div class="barras">${barras}</div>
       <div class="d-vender"><a href="/carta/${f.carta}.png" target="_blank" class="enlace">Ver carta</a>
-        <button class="enlace" id="vender-uno">Vender · ${FGM_ICO('moneda')} ${f.venta.toLocaleString('es-CL')}</button></div>`;
-    $('vender-uno').onclick = () => vender([f.pid]);
+        ${once.includes(f.pid) ? '<small class="tenue">En tu alineación: sácalo para venderlo</small>'
+          : `<button class="enlace" id="vender-uno">Vender · ${FGM_ICO('moneda')} ${f.venta.toLocaleString('es-CL')}</button>`}</div>`;
+    if ($('vender-uno')) $('vender-uno').onclick = () => vender([f.pid]);
     $('d-cerrar').onclick = () => { seleccion = null; pintar(); };
     detalle.hidden = false;
     reanimar(detalle, 'entra');
@@ -270,6 +271,7 @@
   }
   function clickReserva(pid) {
     if (vendiendo) {
+      if (once.includes(pid)) { toast('Está en tu alineación: sácalo del once o de la banca para venderlo.', {error: true}); return; }
       aVender.has(pid) ? aVender.delete(pid) : aVender.add(pid);
       pintarReservas(); barraVenta(); return;
     }

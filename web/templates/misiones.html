@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Misiones · FutGolMaster{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h2>{{ ico('clipboard-list') }} Misiones</h2>
+  <p class="tenue">Cumple misiones y cobra monedas. Las del tutorial son una sola vez; las diarias se renuevan cada día.</p>
+  <h3>Tutorial</h3>
+  <div class="mis-lista" id="mis-tutorial"></div>
+  <h3>Diarias</h3>
+  <div class="mis-lista" id="mis-diarias"></div>
+</section>
+<script>
+(() => {
+  const {api, esc, toast} = FGM;
+  let mis = {{ mis|tojson }};
+  function fila(m) {
+    const pct = Math.round(m.n / m.meta * 100);
+    const accion = m.cobrada ? `<span class="mis-hecha">${FGM_ICO('circle-check')} Cobrada</span>`
+      : m.lista ? `<button class="primario" data-c="${m.clave}">Cobrar ${FGM_ICO('moneda')} ${m.premio.toLocaleString('es-CL')}</button>`
+      : `<a class="boton" href="${m.url}">Ir</a>`;
+    return `<div class="mis-fila${m.cobrada ? ' hecha' : m.lista ? ' lista' : ''}">
+      <span class="mis-ico">${FGM_ICO(m.icono)}</span>
+      <div class="mis-txt"><b>${esc(m.titulo)}</b>${m.texto ? `<small>${esc(m.texto)}</small>` : ''}
+        <span class="mis-barra"><i style="width:${pct}%"></i></span><small>${m.n} / ${m.meta} · premio ${FGM_ICO('moneda')} ${m.premio.toLocaleString('es-CL')}</small></div>
+      ${accion}</div>`;
+  }
+  function pintar() {
+    document.getElementById('mis-tutorial').innerHTML = mis.tutorial.map(fila).join('');
+    document.getElementById('mis-diarias').innerHTML = mis.fin_tutorial ? mis.diarias.map(fila).join('')
+      : '<p class="tenue">Se desbloquean cuando termines el tutorial.</p>';
+    document.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { const r = await api(`/api/misiones/${b.dataset.c}/cobrar`); mis = r.misiones; FGM.monedas(r.monedas);
+        toast(`+${r.monto.toLocaleString('es-CL')} monedas`); pintar(); }
+      catch (e) { toast(e.message, {error: true}); b.disabled = false; }
+    });
+  }
+  pintar();
+})();
+</script>
+{% endblock %}

@@ -267,6 +267,8 @@ def pagina(request: Request, nombre: str, p: Partida | None = None, **datos) -> 
         datos.setdefault("hay_divisiones", False)
         datos.setdefault("copas_cab", p.copas)
         datos.setdefault("cancha_cab", p.info_cancha())
+        datos.setdefault("mis_cab", p.misiones())        # guía del tutorial y misiones por cobrar
+        datos.setdefault("es_nuevo", p.es_nuevo)
     datos.setdefault("usuario", getattr(request.state, "usuario", None))
     datos["error"] = request.query_params.get("error")
     datos["aviso"] = request.query_params.get("aviso")

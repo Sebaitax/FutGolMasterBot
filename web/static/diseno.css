@@ -462,3 +462,79 @@ svg.ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; str
   .menu .solo-escritorio-item { display: flex !important; }
   .menu .solo-movil, .menu-mas { display: none !important; }
 }
+
+/* ---------- carta de técnico (FGM.tecnico) ---------- */
+.dt-carta { --borde: #c7cfdb; position: relative; aspect-ratio: 3 / 4.25; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(180deg, #1b2a3f 0%, #142033 100%); color: #eef3f8; box-shadow: 0 0 0 2px var(--borde), 0 8px 18px rgba(0,0,0,.35);
+  font-size: 11px; user-select: none; }
+.dt-carta.oro { --borde: #e2b33d; } .dt-carta.plata { --borde: #c4cdd4; } .dt-carta.bronce { --borde: #c67f49; }
+.dt-carta.grande { font-size: 15px; }
+.dt-cab { display: flex; align-items: center; gap: .4em; padding: .45em .6em .35em; }
+.dt-media { font: 800 1.9em var(--titulo, sans-serif); line-height: 1; color: var(--borde); }
+.dt-pos { font: 700 .8em var(--titulo, sans-serif); letter-spacing: .12em; padding: .1em .45em; border-radius: 4px; background: rgba(255,255,255,.12); }
+.dt-cab .dt-band { margin-left: auto; width: 1.6em; height: auto; border-radius: 2px; }
+.dt-foto { position: relative; margin: 0 .6em; flex: 1; min-height: 0; border-radius: 8px; overflow: hidden; background: #e9eef3;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.dt-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; display: block; }
+.dt-foto::after { content: ""; position: absolute; inset: auto 0 0 0; height: 30%; background: linear-gradient(transparent, rgba(20,32,51,.55)); }
+.dt-sin { display: flex; height: 100%; align-items: center; justify-content: center; color: #6b7d92; font-size: 2.4em; }
+.dt-pie { padding: .45em .55em .55em; text-align: center; display: flex; flex-direction: column; gap: .15em; }
+.dt-nombre { font: 700 1.15em var(--titulo, sans-serif); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-club { font-size: .8em; color: #9fb0c3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-chips { display: flex; justify-content: center; gap: .3em; margin-top: .15em; flex-wrap: wrap; }
+.dt-chips span { display: inline-flex; align-items: center; gap: .25em; font: 700 .82em var(--titulo, sans-serif); letter-spacing: .02em;
+  padding: .12em .5em; border-radius: 6px; background: rgba(255,255,255,.1); }
+.dt-form { color: #ffe39a; } .dt-form i { font-style: normal; opacity: .7; margin-left: .2em; font-weight: 500; }
+.dt-chips .ico { width: 1.1em; height: 1.1em; }
+/* ---------- tutorial: bienvenida y guía paso a paso ---------- */
+.tut-bienvenida { position: fixed; inset: 0; z-index: 80; background: rgba(3,10,7,.78); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.tut-caja { width: 100%; max-width: 440px; background: var(--panel, #10201a); border: 1px solid var(--borde-fuerte, rgba(255,255,255,.14));
+  border-radius: 18px; padding: 22px 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+.tut-caja img { border-radius: 18px; }
+.tut-caja h2 { margin: 10px 0 4px; }
+.tut-caja ul { list-style: none; padding: 0; margin: 12px 0; text-align: left; display: grid; gap: 10px; }
+.tut-caja li { display: flex; gap: 10px; align-items: flex-start; }
+.tut-caja li .ico { flex: none; width: 22px; height: 22px; color: var(--verde, #2fd07a); margin-top: 2px; }
+.tut-caja .grande-btn { width: 100%; margin-top: 6px; }
+.tut-guia { position: fixed; z-index: 50; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); display: flex; align-items: center; gap: 10px;
+  background: var(--panel-alto, #142a21); border: 1px solid var(--verde, #2fd07a); border-radius: 14px; padding: 10px 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45); animation: tut-entra .35s ease-out; }
+@keyframes tut-entra { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tut-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: rgba(47,208,122,.15); color: var(--verde, #2fd07a); }
+.tut-ico .ico { width: 22px; height: 22px; }
+.tut-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.tut-txt small { color: var(--tenue, #8fa89d); font-size: .72rem; }
+.tut-txt b { font-size: .95rem; }
+.tut-txt span { font-size: .8rem; color: var(--tenue, #8fa89d); }
+.tut-guia .primario { white-space: nowrap; padding: 8px 12px; font-size: .85rem; }
+.tut-saltar { position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--borde-fuerte, rgba(255,255,255,.14));
+  background: var(--panel, #10201a); color: var(--tenue, #8fa89d); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.tut-saltar .ico { width: 14px; height: 14px; }
+/* celular/tablet: la guía es una franja compacta al inicio del contenido (no tapa la cancha ni el plantel) */
+@media (max-width: 1023px) {
+  .tut-guia { position: relative; right: auto; bottom: auto; width: auto; margin: 0 0 12px; padding: 8px 10px; gap: 8px; animation: none; }
+  .tut-txt span { display: none; }
+  .tut-ico { width: 34px; height: 34px; }
+  .tut-guia .primario { padding: 7px 10px; }
+}
+
+/* ---------- misiones ---------- */
+.mis-lista { display: grid; gap: 8px; margin: 6px 0 16px; }
+.mis-fila { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--panel-alto, #142a21);
+  border: 1px solid var(--borde, rgba(255,255,255,.08)); }
+.mis-fila.lista { border-color: var(--verde, #2fd07a); box-shadow: 0 0 0 1px rgba(47,208,122,.25); }
+.mis-fila.hecha { opacity: .6; }
+.mis-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.06); }
+.mis-ico .ico { width: 20px; height: 20px; }
+.mis-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mis-txt small { color: var(--tenue, #8fa89d); font-size: .78rem; }
+.mis-barra { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin: 3px 0 1px; }
+.mis-barra i { display: block; height: 100%; background: var(--verde, #2fd07a); }
+.mis-hecha { display: inline-flex; align-items: center; gap: 4px; color: var(--verde, #2fd07a); font-size: .85rem; white-space: nowrap; }
+.mis-fila .primario, .mis-fila .boton { white-space: nowrap; }
+
+/* ---------- sobre de bienvenida en la tienda ---------- */
+.sobre-prod.bienvenida { outline: 2px solid var(--verde, #2fd07a); outline-offset: 3px; position: relative; }
+.sobre-prod.bienvenida::before { content: "GRATIS"; position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--verde, #2fd07a);
+  color: #03140b; font: 700 .72rem var(--titulo, sans-serif); letter-spacing: .1em; padding: 2px 10px; border-radius: 10px; z-index: 1; }

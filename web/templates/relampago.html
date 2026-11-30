@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block titulo %}Partido Relámpago · FutGolMaster{% endblock %}
+{% block contenido %}
+<link rel="stylesheet" href="/static/relampago.css?v={{ version }}">
+<section class="tarjeta rl-lobby">
+  <div class="rl-cab">
+    <h2>{{ ico('zap') }} Partido Relámpago</h2>
+  </div>
+  <p class="tenue" style="margin:6px 0 0">3 minutos en tiempo real contra un bot de tu cancha. Tus 11 juegan solos según tu alineación;
+    tú usas sus <b>jugadas especiales</b> gastando energía. Si hay empate, penales al mejor de 3. Da copas, monedas y sobres como la escalera.</p>
+  <div class="rl-grid">
+    <div>
+      <div class="rl-once" id="rl-once"><svg class="rl-enlaces" id="rl-enlaces" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
+      <div class="rl-info" id="rl-info"></div>
+    </div>
+    <div>
+      <div class="rl-dt" id="rl-dt"></div>
+      <div class="rl-detalle" id="rl-detalle"></div>
+      <h3 style="margin:14px 0 0">Tu mazo <small class="tenue">(sale de la formación de tu técnico)</small></h3>
+      <div class="rl-mazo" id="rl-mazo"></div>
+      <button class="primario grande-btn" id="rl-jugar" style="width:100%">{{ ico('zap') }} Jugar Relámpago</button>
+      <p class="tenue" style="font-size:.85rem;margin:6px 0 0">Tu técnico decide la formación; tus titulares salen de tu <a href="/plantel">Plantel</a>. ¿Prefieres el partido de 90 minutos con narración? <a href="/escalera/buscar">Jugar el clásico</a>.</p>
+    </div>
+  </div>
+  <details class="rl-como" id="rl-como">
+    <summary>Cómo influye cada atributo</summary>
+    <table class="rl-tabla">
+      <tr><th>Qué</th><th>En el partido</th><th>Potencia de la jugada</th></tr>
+      <tr><td><b>VEL</b></td><td>Qué tan rápido corre, llega a la pelota y vuelve a marcar.</td><td>{{ ico('footprints') }} Proyección (laterales): cuánto dura y cuánto aguanta.</td></tr>
+      <tr><td><b>REG</b></td><td>Cuánto le cuesta al rival quitársela cuando conduce.</td><td>{{ ico('wind') }} Desborde (extremos).</td></tr>
+      <tr><td><b>PAS</b></td><td>A sus pases los cortan menos.</td><td>{{ ico('target') }} Pase filtrado (volantes).</td></tr>
+      <tr><td><b>TIR</b></td><td>Probabilidad de gol de cada remate (contra la media del arquero).</td><td>{{ ico('goal') }} Remate potente (delanteros).</td></tr>
+      <tr><td><b>DEF</b></td><td>Cuánto quita y cuánto corta pases.</td><td>{{ ico('shield-half') }} Barrida (centrales) y {{ ico('shield') }} Corte (volante defensivo).</td></tr>
+      <tr><td><b>FIS</b></td><td>Cuánto se cansa: con poco aire rinde hasta un 45% menos.</td><td>—</td></tr>
+      <tr><td><b>Media</b></td><td>Arquero: cuánto ataja. Capitán: el de más media.</td><td>{{ ico('hand') }} Atajada heroica y {{ ico('mic') }} Arenga.</td></tr>
+      <tr><td><b>Química</b></td><td>Rinde entre −4% y +5% (igual que hoy), la energía se recarga hasta un 20% más rápido y las jugadas cansan menos.</td><td>{{ ico('zap') }} Combo: dos jugadas seguidas de jugadores del mismo club o país devuelven 1 de energía.</td></tr>
+      <tr><td><b>Puesto</b></td><td>Fuera de su posición rinde 92%, 80% o 65% (igual que hoy).</td><td>La jugada depende del <b>puesto</b> que ocupa, no de su posición natural.</td></tr>
+      <tr><td><b>Mejoras ★</b></td><td>Cada nivel suma +1 a todos los atributos (ya incluido en lo que ves).</td><td>Más potencia.</td></tr>
+      <tr><td><b>Rasgo</b></td><td>Si su mejor atributo es 82 o más, tiene un rasgo que lo ayuda todo el partido.</td><td id="rl-rasgos"></td></tr>
+    </table>
+  </details>
+</section>
+
+<div class="rl-modal" id="rl-modal-dt" hidden>
+  <div class="rl-modal-caja">
+    <div class="rl-modal-cab"><h2>Tus técnicos</h2><button class="rl-boton" id="rl-dt-cerrar">Cerrar</button></div>
+    <p class="tenue" id="rl-dt-resumen" style="margin:0 0 8px;font-size:.88rem"></p>
+    <div class="rl-filtros"><select id="rl-dt-liga"></select><select id="rl-dt-estilo"></select><select id="rl-dt-form"></select>
+      <input type="search" id="rl-dt-buscar" placeholder="Buscar técnico o club…"></div>
+    <div class="rl-dt-lista" id="rl-dt-lista"><p class="tenue">Cargando…</p></div>
+  </div>
+</div>
+
+<div class="rl-juego" id="rl-juego" hidden>
+  <div class="rl-girar">{{ ico('refresh-cw') }}<b>Gira el teléfono</b><span>El partido se juega con el celular vertical.</span></div>
+  <div class="rl-tel">
+    <div class="rl-marcador">
+      <div class="rl-eq"><i style="background:var(--verde)"></i><span><b id="rl-n0"></b><small id="rl-dt0"></small></span></div>
+      <div class="rl-centro"><div class="rl-goles" id="rl-goles">0 - 0</div><div class="rl-reloj" id="rl-reloj">3:00</div><div class="rl-x2" id="rl-x2">ENERGÍA x2</div></div>
+      <div class="rl-eq der"><span><b id="rl-n1"></b><small id="rl-dt1"></small></span><i style="background:var(--rojo)"></i></div>
+    </div>
+    <div class="rl-cancha" id="rl-cancha">
+      <canvas id="rl-cv"></canvas>
+      <div class="rl-apuntar" id="rl-apuntar"></div>
+      <div class="rl-vineta" id="rl-vineta"></div>
+      <div id="rl-jugadas"></div>
+      <div class="rl-burbuja" id="rl-burbuja-0"></div><div class="rl-burbuja" id="rl-burbuja-1"></div>
+      <div class="rl-consejo" id="rl-consejo"></div>
+      <div class="rl-emotes" id="rl-emotes"><button>👏</button><button>😎</button><button>😱</button><button>😤</button><button>🙏</button></div>
+      <div class="rl-penales" id="rl-penales">
+        <div class="rl-pen-tit">PENALES · MEJOR DE 3</div>
+        <div class="rl-pen-fila"><span>TÚ</span><span id="rl-pen-0"></span></div>
+        <div class="rl-pen-fila"><span>RIVAL</span><span id="rl-pen-1"></span></div>
+        <p class="rl-pen-txt" id="rl-pen-txt"></p>
+        <div class="rl-pen-reloj"><i id="rl-pen-reloj"></i></div>
+        <div class="rl-pen-btns"><button data-l="izq">⬅ Izquierda</button><button data-l="centro">⬆ Centro</button><button data-l="der">Derecha ➡</button></div>
+      </div>
+    </div>
+    <div class="rl-abajo">
+      <div class="rl-fila">
+        <button class="rl-emote-btn" id="rl-btn-emote" title="Emotes">😀</button>
+        <span class="rl-en-num" id="rl-en-num">4</span>
+        <div class="rl-energia" id="rl-energia"><i id="rl-en-barra"></i><span></span></div>
+        <button class="rl-boton" id="rl-btn-cambios">Cambios 3</button>
+        <button class="rl-maestra" id="rl-maestra" title="Jugada maestra (tecla 5)"><span>⭐<small id="rl-maestra-p">0%</small></span></button>
+      </div>
+      <div class="rl-mano" id="rl-mano"></div>
+    </div>
+    <div class="rl-capa" id="rl-capa-cambios">
+      <h2 id="rl-cambios-tit">Cambios</h2>
+      <p class="tenue" id="rl-cambios-sub" style="margin:0"></p>
+      <div class="rl-lista" id="rl-lista-cambios"></div>
+      <button class="rl-boton" id="rl-cerrar-cambios" style="padding:10px">Volver al partido</button>
+    </div>
+    <div class="rl-capa" id="rl-final">
+      <p class="rl-fin-txt" id="rl-fin-txt"></p>
+      <p class="rl-fin-res" id="rl-fin-res"></p>
+      <div id="rl-premios" style="display:grid;gap:8px"></div>
+      <table class="rl-est" id="rl-fin-est"></table>
+      <button class="primario grande-btn" id="rl-revancha">Jugar otro</button>
+      <button class="rl-boton" id="rl-volver" style="padding:10px">Volver</button>
+    </div>
+  </div>
+</div>
+<script>window.RL_DATOS = {{ datos|safe }};</script>
+<script src="/static/relampago.js?v={{ version }}"></script>
+<script src="/static/relampago_ui.js?v={{ version }}"></script>
+{% endblock %}
