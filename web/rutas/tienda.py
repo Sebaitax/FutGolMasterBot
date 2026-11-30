@@ -19,7 +19,8 @@ def tienda(request: Request, p: Partida = P):
     sobres = {k: {**s, "precio": economia.precio_sobre(k, p.cancha)} for k, s in SOBRES.items()}
     return pagina(request, "tienda.html", p, sobres=sobres, espera_gratis=p.segundos_para_carta_gratis(),
                   objetos_tengo=sum(1 for o in p.coleccion() if o["tengo"]), objetos_total=len(p.coleccion()),
-                  prob_gratis=economia.CARTA_GRATIS_PROBABILIDADES, calidades=economia.CALIDADES, cancha=p.info_cancha())
+                  prob_gratis=economia.CARTA_GRATIS_PROBABILIDADES, calidades=economia.CALIDADES, cancha=p.info_cancha(),
+                  bienvenida=not p._get("bienvenida_abierta"))
 
 
 def objeto_json(o: dict) -> dict:
@@ -38,6 +39,7 @@ def api_sobre(clave: str, p: Partida = P):
         r = p.abrir_sobre_completo(clave)
     except ErrorJuego as e:
         return error_json(e)
+    p.anotar_mision("sobre_tienda")
     calidades: dict[str, int] = {}
     for f in r["cartas"]:
         k = p.calidades.get(f.pid, "normal")
@@ -46,8 +48,10 @@ def api_sobre(clave: str, p: Partida = P):
     bitacora.anotar("juego", f"Sobre {clave}", detalle={
         "cartas": [f"{f.carta.nombre} {f.carta.ovr}" for f in r["cartas"]], "objetos": [o["nombre"] for o in r["objetos"]],
         "monedas": p.monedas})
+    from juego import tecnicos as TEC
     return {"cartas": [{**_ficha_json(f), "calidad": p.calidades.get(f.pid, "normal")} for f in r["cartas"]],
             "objetos": [objeto_json(o) for o in r["objetos"]],
+            "tecnicos": [TEC.ficha(t) for t in r.get("tecnicos", [])],
             "monedas": p.monedas}
 
 

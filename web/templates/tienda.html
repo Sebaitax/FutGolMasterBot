@@ -5,8 +5,16 @@
   <p class="tenue">{% if cancha.indice >= 3 %}Las cartas salen de <b>todas las ligas y equipos</b>{% else %}Las cartas son de <b>tu liga ({{ cancha.bandera|bandera('texto') }} {{ cancha.pais }})</b>; desde la Décima División salen de todas las ligas{% endif %}, y su calidad depende de tu cancha
     (<b>{{ cancha.nombre }}</b>): mientras más subas, mejores jugadores.</p>
   <ul class="calidades">{% for k, txt in calidades.items() %}<li><span class="punto {{ k }}"></span><b>{{ k|capitalize }}</b>: {{ txt|lower }}</li>{% endfor %}</ul>
-  <p class="tenue">Además pueden salir <b>escudos y estadios de colección</b> (tienes {{ objetos_tengo }} de {{ objetos_total }}). Se equipan en tu club desde el Inventario o el Perfil.</p>
+  <p class="tenue">Además pueden salir <b>técnicos</b> (para el Partido Relámpago) y <b>escudos y estadios de colección</b> (tienes {{ objetos_tengo }} de {{ objetos_total }}). Se equipan en tu club desde el Inventario o el Perfil.</p>
   <div class="sobres">
+    {% if bienvenida %}
+    <div class="sobre-prod super bienvenida" id="bienvenida">
+      <div class="sobre-arte super" role="img" aria-label="Sobre de bienvenida"></div>
+      <h3>Sobre de bienvenida</h3><small class="tenue sobre-cartas">4 jugadores + 1 técnico</small>
+      <button class="primario" id="btn-bienvenida">{{ ico('gift') }} Abrir gratis</button>
+      <small class="tenue">Un jugador bueno para cada línea (arquero, defensa, volante y delantero) y tu primer técnico.</small>
+    </div>
+    {% endif %}
     <div class="sobre-prod gratis" id="prod-gratis">
       <div class="sobre-arte gratis" role="img" aria-label="Sobre gratis"></div>
       <h3>Carta gratis</h3><small class="tenue sobre-cartas">1 carta</small>
@@ -64,12 +72,30 @@
     catch (e) { toast(e.message, {error: true}); return; }
     finally { comprando = false; }
     FGM.monedas(r.monedas);
-    abrir(b.dataset.clave, b.closest('.sobre-prod').querySelector('h3').textContent, r.cartas.concat(r.objetos || []));
+    abrir(b.dataset.clave, b.closest('.sobre-prod').querySelector('h3').textContent, r.cartas.concat(r.objetos || [], r.tecnicos || []));
   });
+
+  // sobre de bienvenida (tutorial): gratis, una vez
+  const btnBienv = $('btn-bienvenida');
+  if (btnBienv) {
+    if (location.hash === '#bienvenida') $('bienvenida').scrollIntoView({block: 'center'});
+    btnBienv.onclick = async () => {
+      if (comprando || estado !== 'cerrado') return;
+      comprando = true; btnBienv.disabled = true;
+      let r;
+      try { r = await api('/api/bienvenida/sobre'); }
+      catch (e) { toast(e.message, {error: true}); btnBienv.disabled = false; return; }
+      finally { comprando = false; }
+      $('bienvenida').remove();
+      abrir('super', 'Sobre de bienvenida', r.cartas.concat(r.tecnicos || []));
+    };
+  }
 
   // 1) el sobre cerrado
   // cara de un objeto de colección dentro de la apertura
   function caraObjeto(o) {
+    if (o.tipo === 'tecnico') return `<div class="obj-cara">${FGM.tecnico(o, true)}</div>` +
+      `<p><b>¡Técnico nuevo!</b><br><small>${esc(o.nombre)} · ${esc(o.club)} · juega ${esc(o.formacion)}</small></p>`;
     return `<div class="obj-cara obj-cara-${o.tipo} ${o.nivel}">${FGM.objeto(o, true)}</div>` +
       `<p><b>${o.tipo === 'escudo' ? 'Escudo' : 'Estadio'} de colección</b><br><small>${esc(o.nombre)}${o.capacidad ? ' · ' + o.capacidad.toLocaleString('es-CL') + ' personas' : ''}</small></p>`;
   }
@@ -159,7 +185,7 @@
   function agregarRevelada(c) {
     const div = document.createElement('div');
     div.className = 'ap-mini' + (c.calidad === 'estrella' || c.calidad === 'crack' ? ' calidad-' + c.calidad : '');
-    div.innerHTML = c.tipo ? FGM.objeto(c) : carta(c) + (c.calidad === 'estrella' || c.calidad === 'crack'
+    div.innerHTML = c.tipo === 'tecnico' ? FGM.tecnico(c) : c.tipo ? FGM.objeto(c) : carta(c) + (c.calidad === 'estrella' || c.calidad === 'crack'
       ? `<span class="etiqueta-calidad ${c.calidad}">${c.calidad === 'crack' ? 'CRACK' : 'ESTRELLA'}</span>` : '');
     reveladas.appendChild(div);
   }

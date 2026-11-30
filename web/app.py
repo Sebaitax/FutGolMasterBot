@@ -25,6 +25,10 @@ if ESCUDOS.is_dir():
     app.mount("/escudos", StaticFiles(directory=ESCUDOS), name="escudos")
 app.mount("/estadios", StaticFiles(directory=ESTADIOS), name="estadios")
 app.mount("/renders", StaticFiles(directory=RENDERS), name="renders")
+# fotos de los técnicos (solo local, scraper/tecnicos_365.py)
+from pathlib import Path as _Path  # noqa: E402
+_Path("assets/tecnicos").mkdir(parents=True, exist_ok=True)
+app.mount("/tecnicos", StaticFiles(directory="assets/tecnicos"), name="tecnicos")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -129,6 +133,8 @@ import web.rutas.vivo  # noqa: E402
 import web.rutas.apuestas  # noqa: E402
 import web.rutas.admin  # noqa: E402
 import web.rutas.album  # noqa: E402
+import web.rutas.relampago  # noqa: E402
+import web.rutas.misiones  # noqa: E402
 
 
 app.include_router(web.rutas.cuentas.router)
@@ -145,3 +151,5 @@ app.include_router(web.rutas.amistosos.router)
 app.include_router(web.rutas.vivo.router)
 app.include_router(web.rutas.apuestas.router)
 app.include_router(web.rutas.admin.router)
+app.include_router(web.rutas.relampago.router)
+app.include_router(web.rutas.misiones.router)

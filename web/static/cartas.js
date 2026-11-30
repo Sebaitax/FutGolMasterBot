@@ -73,6 +73,21 @@ window.FGM = (() => {
       ${o.en_uso ? '<i class="obj-uso">EN USO</i>' : ''}${o.nuevo ? '<i class="obj-nuevo">NUEVO</i>' : ''}</div>`;
   }
 
+  // Carta de técnico (Partido Relámpago): t = ficha de juego/tecnicos.py
+  function tecnico(t, grande = false) {
+    const forms = Object.keys(t.formaciones || {});
+    const ico = n => (window.FGM_ICO ? FGM_ICO(n) : '');
+    return `<div class="dt-carta ${t.nivel || 'plata'}${grande ? ' grande' : ''}" title="${esc(t.nombre)} · ${esc(t.club)}">
+      <div class="dt-cab"><b class="dt-media">${t.media}</b><span class="dt-pos">DT</span>${t.nacion ? bandera(t.nacion, 'dt-band') : ''}</div>
+      <div class="dt-foto">${t.foto ? `<img src="${t.foto}" alt="" loading="lazy">` : `<span class="dt-sin">${ico('user-round')}</span>`}</div>
+      <div class="dt-pie">
+        <span class="dt-nombre">${esc(t.nombre)}</span>
+        <small class="dt-club">${esc(t.club || '')}</small>
+        <div class="dt-chips"><span class="dt-form">${esc(t.formacion)}${forms.length > 1 ? `<i>+${forms.length - 1}</i>` : ''}</span>
+          <span class="dt-est">${ico(t.estilo_icono || 'clipboard-list')}${esc(t.estilo_nombre || '')}</span></div>
+      </div></div>`;
+  }
+
   function reanimar(el, clase) { el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); }
 
   // Cuenta animada de un número (monedas, puntos)
@@ -204,5 +219,5 @@ window.FGM = (() => {
     setTimeout(() => el.remove(), crack ? 2600 : 1900);
   }
 
-  return {celebrar, RANGO_CALIDAD, guiaTacticas, objeto, LINEA, ETQ, esc, linea, pos, nivel, afinidad, escudo, escudoUrl, bandera, carta, reanimar, contar, confeti, toast, api, monedas, filtroCartas};
+  return {celebrar, RANGO_CALIDAD, guiaTacticas, objeto, tecnico, LINEA, ETQ, esc, linea, pos, nivel, afinidad, escudo, escudoUrl, bandera, carta, reanimar, contar, confeti, toast, api, monedas, filtroCartas};
 })();

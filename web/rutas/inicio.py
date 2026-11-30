@@ -131,7 +131,9 @@ def api_sobre_tiempo(sobre_id: int, accion: str, p: Partida = P):
                                   calidad=p.calidades.get(f.pid, "normal")) for f in fichas]
             bitacora.anotar("metrica", "sobre", detalle={"origen": "tiempo", "abrir_ya": accion == "abrir-ya",
                                                          "calidades": _contar_calidades(cartas)})
-            return {"cartas": cartas, "sobres": p.sobres_tiempo(), "monedas": p.monedas}
+            from juego import tecnicos as TEC
+            return {"cartas": cartas, "tecnicos": [TEC.ficha(t) for t in getattr(p, "ultimos_tecnicos", [])],
+                    "sobres": p.sobres_tiempo(), "monedas": p.monedas}
     except ErrorJuego as e:
         return error_json(e)
     return error_json(ErrorJuego("Acción desconocida."))

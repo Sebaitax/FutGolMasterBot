@@ -88,14 +88,15 @@
     {% if cancha_cab %}<span class="copas-badge arena-{{ cancha_cab.tema }}">{{ cancha_cab.nombre }} · {{ ico('copa') }} {{ copas_cab|miles }}</span>{% endif %}
   </a>
   {# celular: 5 pestañas (Inicio, Plantel, Jugar al centro, Sobres, Más); escritorio: la lista completa en la barra lateral #}
-  {% set en_mas = ruta.startswith(('/inventario', '/album', '/amistosos', '/apuestas', '/tabla', '/perfil', '/amigo', '/vivo')) %}
+  {% set en_mas = ruta.startswith(('/inventario', '/album', '/amistosos', '/apuestas', '/tabla', '/perfil', '/amigo', '/vivo', '/misiones')) %}
   {% for url, nombre, ic, movil in [("/", "Inicio", "inicio", True), ("/plantel", "Plantel", "plantel", True),
-                                    ("/escalera/buscar", "Jugar", "", True), ("/tienda", "Sobres", "sobres", True),
+                                    ("/relampago", "Jugar", "", True), ("/relampago", "Jugar", "", False),
+                                    ("/misiones", "Misiones", "", False), ("/tienda", "Sobres", "sobres", True),
                                     ("/inventario", "Inventario", "inventario", False), ("/album", "Álbum", "", False),
                                     ("/amistosos", "Amistosos", "amistosos", False), ("/apuestas", "Apostar", "apuestas", False),
                                     ("/tabla", "Ranking", "tabla", False), ("/perfil", "Perfil", "perfil", False)] %}
-  <a href="{{ url }}" class="menu-item{{ ' activo' if ruta == url or (url != '/' and ruta.startswith(url)) or (url == '/' and ruta.startswith('/partido')) }}{{ ' aviso-gratis' if url == '/tienda' and carta_gratis_lista }}{{ ' aviso-gratis' if url == '/amistosos' and desafios_nuevos }}{{ ' solo-movil menu-jugar' if url == '/escalera/buscar' }}{{ ' solo-escritorio-item' if not movil }}">
-    {% if url == '/escalera/buscar' %}<i class="jugar-bola">{{ ico('swords') }}</i>{% elif url == '/album' %}{{ ico('album') }}{% else %}{{ icono(ic) }}{% endif %}<span>{{ nombre }}</span>
+  <a href="{{ url }}" class="menu-item{{ ' activo' if ruta == url or (url != '/' and ruta.startswith(url)) or (url == '/' and ruta.startswith('/partido')) }}{{ ' aviso-gratis' if url == '/tienda' and carta_gratis_lista }}{{ ' aviso-gratis' if url == '/amistosos' and desafios_nuevos }}{{ ' aviso-gratis' if url == '/misiones' and mis_cab and mis_cab.por_cobrar }}{{ ' solo-movil menu-jugar' if url == '/relampago' and movil }}{{ ' solo-escritorio-item' if not movil }}">
+    {% if url == '/relampago' and movil %}<i class="jugar-bola">{{ ico('zap') }}</i>{% elif url == '/album' %}{{ ico('album') }}{% elif url == '/relampago' %}{{ ico('zap') }}{% elif url == '/misiones' %}{{ ico('clipboard-list') }}{% else %}{{ icono(ic) }}{% endif %}<span>{{ nombre }}</span>
   </a>
   {% endfor %}
   <button type="button" class="menu-item solo-movil{{ ' activo' if en_mas }}{{ ' aviso-gratis' if desafios_nuevos }}" id="menu-mas-btn" aria-expanded="false" aria-controls="menu-mas">
@@ -105,9 +106,9 @@
 </nav>
 <div class="menu-mas" id="menu-mas" hidden>
   <div class="menu-mas-hoja" role="menu">
-    {% for url, nombre, ic in [("/inventario", "Inventario", "inventario"), ("/album", "Álbum", ""), ("/amistosos", "Amistosos", "amistosos"),
+    {% for url, nombre, ic in [("/misiones", "Misiones", ""), ("/inventario", "Inventario", "inventario"), ("/album", "Álbum", ""), ("/amistosos", "Amistosos", "amistosos"),
                                ("/apuestas", "Apostar", "apuestas"), ("/tabla", "Ranking", "tabla"), ("/perfil", "Perfil", "perfil")] %}
-    <a href="{{ url }}" class="{{ 'activo' if ruta.startswith(url) }}{{ ' aviso-gratis' if url == '/amistosos' and desafios_nuevos }}">{% if url == '/album' %}{{ ico('album') }}{% else %}{{ icono(ic) }}{% endif %}<span>{{ nombre }}</span></a>
+    <a href="{{ url }}" class="{{ 'activo' if ruta.startswith(url) }}{{ ' aviso-gratis' if url == '/amistosos' and desafios_nuevos }}">{% if url == '/album' %}{{ ico('album') }}{% elif url == '/misiones' %}{{ ico('clipboard-list') }}{% else %}{{ icono(ic) }}{% endif %}<span>{{ nombre }}</span></a>
     {% endfor %}
   </div>
 </div>
@@ -127,6 +128,59 @@
   {% if aviso %}<p class="alerta aviso">{{ aviso }}</p>{% endif %}
   {% block contenido %}{% endblock %}
 </main>
+{% if club and mis_cab %}
+{# ---------- tutorial: bienvenida (clubes nuevos) y guía paso a paso con premio ---------- #}
+{% set paso = mis_cab.paso %}
+{% if es_nuevo and not mis_cab.visto_bienvenida and not mis_cab.saltado %}
+<div class="tut-bienvenida" id="tut-bienvenida">
+  <div class="tut-caja">
+    <img src="/static/logo/icono-192.png" alt="" width="72" height="72">
+    <h2>¡Bienvenido a FutGolMaster!</h2>
+    <p><b>{{ club }}</b> ya tiene camiseta. Esto es lo que vas a hacer:</p>
+    <ul>
+      <li>{{ ico('users') }} <span><b>Arma tu equipo</b> con cartas de jugadores reales y su química.</span></li>
+      <li>{{ ico('zap') }} <span><b>Juega partidos de 3 minutos</b>: tus jugadores juegan solos y tú usas sus jugadas especiales.</span></li>
+      <li>{{ ico('trophy') }} <span><b>Gana copas</b>, sube de cancha y abre sobres con jugadores y técnicos.</span></li>
+    </ul>
+    <p class="tenue">Te guiamos con misiones que pagan monedas. Empieza por tu primer paso:</p>
+    <button class="primario grande-btn" id="tut-empezar">Empezar</button>
+  </div>
+</div>
+{% endif %}
+{% if paso and not mis_cab.saltado %}
+<aside class="tut-guia" id="tut-guia" data-clave="{{ paso.clave }}">
+  <span class="tut-ico">{{ ico(paso.icono) }}</span>
+  <div class="tut-txt">
+    <small>Tutorial · paso {{ mis_cab.tutorial.index(paso) + 1 }} de {{ mis_cab.tutorial|length }}</small>
+    <b>{{ paso.titulo }}</b>
+    <span>{{ paso.texto }}</span>
+  </div>
+  {% if paso.lista %}
+  <button class="primario" id="tut-cobrar">Cobrar {{ ico('moneda') }} {{ paso.premio|miles }}</button>
+  {% else %}
+  <a class="primario boton" href="{{ paso.url }}">Ir {{ ico('arrow-right') }}</a>
+  {% endif %}
+  <button class="tut-saltar" id="tut-saltar" title="Ocultar la guía (las misiones siguen en Misiones)">{{ ico('x') }}</button>
+</aside>
+{% endif %}
+<script>
+(() => {
+  const post = u => fetch(u, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).then(r => r.json());
+  const emp = document.getElementById('tut-empezar');
+  if (emp) emp.onclick = async () => { await post('/api/tutorial/visto'); location.href = {{ (paso.url if paso else '/plantel')|tojson }}; };
+  const sal = document.getElementById('tut-saltar');
+  if (sal) sal.onclick = async () => { await post('/api/tutorial/saltar'); document.getElementById('tut-guia').remove(); };
+  const cob = document.getElementById('tut-cobrar');
+  if (cob) cob.onclick = async () => {
+    cob.disabled = true;
+    const r = await post(`/api/misiones/${document.getElementById('tut-guia').dataset.clave}/cobrar`);
+    if (r.error) { FGM.toast(r.error, {error: true}); cob.disabled = false; return; }
+    FGM.monedas(r.monedas); FGM.toast(`+${r.monto.toLocaleString('es-CL')} monedas`);
+    setTimeout(() => location.reload(), 700);
+  };
+})();
+</script>
+{% endif %}
 {% if club %}<script src="/static/musica.js?v={{ version }}"></script>{% endif %}
 </body>
 </html>

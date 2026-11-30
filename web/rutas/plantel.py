@@ -16,6 +16,7 @@ router = APIRouter()
 def plantel(request: Request, p: Partida = P):
     if not p.existe:
         return ir("/")
+    p.anotar_mision("ver_plantel")
     equipo = p.equipo(p.usuario_id)
     fichas = p.plantel()
     once = _once(p)
