@@ -168,8 +168,10 @@ async function empezar() {
   btn.disabled = false;
   const prueba = new URLSearchParams(location.search);   // solo para pruebas: ?auto&avanzar=segundos
   RL.nuevo(datosPartido, { auto: prueba.has('auto') });
-  const dtTxt = eq => eq.tecnico ? ` · DT ${eq.tecnico.nombre.split(' ').slice(-1)[0]}` : '';
-  $('#rl-n0').textContent = datosPartido.yo.nombre + dtTxt(datosPartido.yo); $('#rl-n1').textContent = datosPartido.rival.nombre + dtTxt(datosPartido.rival);
+  for (const [i, eq] of [[0, datosPartido.yo], [1, datosPartido.rival]]) {
+    $('#rl-n' + i).textContent = eq.nombre;
+    $('#rl-dt' + i).textContent = eq.tecnico ? `DT ${eq.tecnico.nombre} · ${eq.formacion}` : eq.formacion;
+  }
   elegida = null; manoClave = ''; vistoJugadas = 0; consejo = null; consejosVistos = new Set();
   $('#rl-jugadas').innerHTML = '';
   ['#rl-final', '#rl-capa-cambios'].forEach(s => $(s).classList.remove('si'));
@@ -177,14 +179,43 @@ async function empezar() {
   for (let i = 0, n = Math.round(+(prueba.get('avanzar') || 0) * 30); i < n && !RL.M.fin; i++) RL.paso(1 / 30);
   $('#rl-juego').hidden = false;
   document.body.style.overflow = 'hidden';
+  golesVistos = 0;
+  modoCelular(true);
   [...datosPartido.yo.titulares, ...datosPartido.rival.titulares, ...datosPartido.yo.banca].forEach(j => imagen(j.render));
   if (!corriendo) { corriendo = true; antes = performance.now(); requestAnimationFrame(cuadro); }
 }
 $('#rl-jugar').onclick = empezar;
 $('#rl-revancha').onclick = empezar;
-$('#rl-volver').onclick = () => location.reload();
+$('#rl-volver').onclick = () => { modoCelular(false); location.reload(); };
+if (innerWidth >= 1024) $('#rl-como').open = true;   // en el celular la tabla parte plegada
+
+// ---------------------------------------------------------------- celular: pantalla completa, pantalla encendida, vibración
+let candado = null, golesVistos = 0;
+const tactil = matchMedia('(pointer: coarse)').matches;
+async function modoCelular(on) {
+  try {
+    if (on) {
+      if (tactil && document.fullscreenEnabled && !document.fullscreenElement)
+        await $('#rl-juego').requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      if ('wakeLock' in navigator) candado = await navigator.wakeLock.request('screen').catch(() => null);
+    } else {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      if (candado) { await candado.release().catch(() => {}); candado = null; }
+    }
+  } catch { /* el navegador no lo permite: se juega igual */ }
+}
+document.addEventListener('visibilitychange', () => {   // al volver a la app, la pantalla se vuelve a mantener encendida
+  if (document.visibilityState === 'visible' && RL.M && !RL.M.fin && !$('#rl-juego').hidden && 'wakeLock' in navigator)
+    navigator.wakeLock.request('screen').then(c => { candado = c; }).catch(() => {});
+});
+const vibrar = patron => { try { if (tactil && navigator.vibrate) navigator.vibrate(patron); } catch {} };
+addEventListener('beforeunload', e => {   // salir en pleno partido: el navegador pregunta antes
+  if (RL.M && !RL.M.fin && !$('#rl-juego').hidden) { e.preventDefault(); e.returnValue = ''; }
+});
 
 RL.alTerminar = async M => {
+  if (candado) { candado.release().catch(() => {}); candado = null; }
+  vibrar(M.ganador === 0 ? [60, 40, 60, 40, 160] : 120);
   const gane = M.ganador === 0, perdi = M.ganador === 1;
   const txt = $('#rl-fin-txt');
   txt.textContent = gane ? '¡Ganaste!' : perdi ? 'Perdiste' : 'Empate';
@@ -484,6 +515,8 @@ const NOMBRE_LADO = { izq: 'izquierda', centro: 'al centro', der: 'derecha' };
 function hud() {
   const M = RL.M;
   $('#rl-goles').textContent = `${M.goles[0]} - ${M.goles[1]}`;
+  const totalGoles = M.goles[0] + M.goles[1];
+  if (totalGoles > golesVistos) { golesVistos = totalGoles; vibrar(M.saque === 1 ? [80, 50, 140] : 60); }   // gol tuyo: vibración larga
   const sg = Math.max(0, Math.ceil(M.dur - M.t));
   $('#rl-reloj').textContent = M.penales ? 'PENALES' : `${Math.floor(sg / 60)}:${String(sg % 60).padStart(2, '0')}`;
   $('#rl-x2').classList.toggle('si', !M.penales && M.dur - M.t <= 60);

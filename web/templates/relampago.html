@@ -2,7 +2,7 @@
 {% block titulo %}Partido Relámpago · FutGolMaster{% endblock %}
 {% block contenido %}
 <link rel="stylesheet" href="/static/relampago.css?v={{ version }}">
-<section class="tarjeta">
+<section class="tarjeta rl-lobby">
   <div class="rl-cab">
     <h2>{{ ico('zap') }} Partido Relámpago</h2>
   </div>
@@ -22,7 +22,7 @@
       <p class="tenue" style="font-size:.85rem;margin:6px 0 0">Tu técnico decide la formación; tus titulares salen de tu <a href="/plantel">Plantel</a>. ¿Prefieres el partido de 90 minutos con narración? <a href="/escalera/buscar">Jugar el clásico</a>.</p>
     </div>
   </div>
-  <details class="rl-como" open>
+  <details class="rl-como" id="rl-como">
     <summary>Cómo influye cada atributo</summary>
     <table class="rl-tabla">
       <tr><th>Qué</th><th>En el partido</th><th>Potencia de la jugada</th></tr>
@@ -52,11 +52,12 @@
 </div>
 
 <div class="rl-juego" id="rl-juego" hidden>
+  <div class="rl-girar">{{ ico('refresh-cw') }}<b>Gira el teléfono</b><span>El partido se juega con el celular vertical.</span></div>
   <div class="rl-tel">
     <div class="rl-marcador">
-      <div class="rl-eq"><i style="background:var(--verde)"></i><span id="rl-n0"></span></div>
+      <div class="rl-eq"><i style="background:var(--verde)"></i><span><b id="rl-n0"></b><small id="rl-dt0"></small></span></div>
       <div class="rl-centro"><div class="rl-goles" id="rl-goles">0 - 0</div><div class="rl-reloj" id="rl-reloj">3:00</div><div class="rl-x2" id="rl-x2">ENERGÍA x2</div></div>
-      <div class="rl-eq der"><span id="rl-n1"></span><i style="background:var(--rojo)"></i></div>
+      <div class="rl-eq der"><span><b id="rl-n1"></b><small id="rl-dt1"></small></span><i style="background:var(--rojo)"></i></div>
     </div>
     <div class="rl-cancha" id="rl-cancha">
       <canvas id="rl-cv"></canvas>

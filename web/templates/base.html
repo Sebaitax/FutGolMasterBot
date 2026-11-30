@@ -124,6 +124,24 @@
 </script>
 {% endif %}
 <main>
+  {# guía del tutorial: en el celular es una franja al inicio del contenido; en el computador flota abajo a la derecha #}
+  {% set guia = mis_cab.paso if (club and mis_cab and not mis_cab.saltado) else None %}
+  {% if guia %}
+  <aside class="tut-guia" id="tut-guia" data-clave="{{ guia.clave }}">
+    <span class="tut-ico">{{ ico(guia.icono) }}</span>
+    <div class="tut-txt">
+      <small>Tutorial · paso {{ mis_cab.tutorial.index(guia) + 1 }} de {{ mis_cab.tutorial|length }}</small>
+      <b>{{ guia.titulo }}</b>
+      <span>{{ guia.texto }}</span>
+    </div>
+    {% if guia.lista %}
+    <button class="primario" id="tut-cobrar">Cobrar {{ ico('moneda') }} {{ guia.premio|miles }}</button>
+    {% else %}
+    <a class="primario boton" href="{{ guia.url }}">Ir {{ ico('arrow-right') }}</a>
+    {% endif %}
+    <button class="tut-saltar" id="tut-saltar" title="Ocultar la guía (las misiones siguen en Misiones)">{{ ico('x') }}</button>
+  </aside>
+  {% endif %}
   {% if error %}<p class="alerta error">{{ error }}</p>{% endif %}
   {% if aviso %}<p class="alerta aviso">{{ aviso }}</p>{% endif %}
   {% block contenido %}{% endblock %}
@@ -146,22 +164,6 @@
     <button class="primario grande-btn" id="tut-empezar">Empezar</button>
   </div>
 </div>
-{% endif %}
-{% if paso and not mis_cab.saltado %}
-<aside class="tut-guia" id="tut-guia" data-clave="{{ paso.clave }}">
-  <span class="tut-ico">{{ ico(paso.icono) }}</span>
-  <div class="tut-txt">
-    <small>Tutorial · paso {{ mis_cab.tutorial.index(paso) + 1 }} de {{ mis_cab.tutorial|length }}</small>
-    <b>{{ paso.titulo }}</b>
-    <span>{{ paso.texto }}</span>
-  </div>
-  {% if paso.lista %}
-  <button class="primario" id="tut-cobrar">Cobrar {{ ico('moneda') }} {{ paso.premio|miles }}</button>
-  {% else %}
-  <a class="primario boton" href="{{ paso.url }}">Ir {{ ico('arrow-right') }}</a>
-  {% endif %}
-  <button class="tut-saltar" id="tut-saltar" title="Ocultar la guía (las misiones siguen en Misiones)">{{ ico('x') }}</button>
-</aside>
 {% endif %}
 <script>
 (() => {

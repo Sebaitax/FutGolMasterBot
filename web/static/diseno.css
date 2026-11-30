@@ -511,7 +511,13 @@ svg.ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; str
 .tut-saltar { position: absolute; top: -9px; right: -9px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--borde-fuerte, rgba(255,255,255,.14));
   background: var(--panel, #10201a); color: var(--tenue, #8fa89d); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
 .tut-saltar .ico { width: 14px; height: 14px; }
-@media (max-width: 900px) { .tut-guia { bottom: 84px; right: 12px; } }   /* encima de la barra del celular */
+/* celular/tablet: la guía es una franja compacta al inicio del contenido (no tapa la cancha ni el plantel) */
+@media (max-width: 1023px) {
+  .tut-guia { position: relative; right: auto; bottom: auto; width: auto; margin: 0 0 12px; padding: 8px 10px; gap: 8px; animation: none; }
+  .tut-txt span { display: none; }
+  .tut-ico { width: 34px; height: 34px; }
+  .tut-guia .primario { padding: 7px 10px; }
+}
 
 /* ---------- misiones ---------- */
 .mis-lista { display: grid; gap: 8px; margin: 6px 0 16px; }
