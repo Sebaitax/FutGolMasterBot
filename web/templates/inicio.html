@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block contenido %}
+{% set c = esc.cancha %}
+<section class="arena-hero arena-{{ c.tema }}">
+  <div class="ah-top">
+    <span class="ah-ico">{{ insignia(c, 'grande') }}</span>
+    <div>
+      <small>{{ c.bandera|bandera('texto') }} {{ c.pais }} · Cancha {{ c.indice + 1 }} de {{ esc.canchas|length }}</small>
+      <h1>{{ c.nombre }}</h1>
+      <p>{{ c.texto }}</p>
+    </div>
+  </div>
+  <div class="ah-copas">
+    <b>{{ ico('copa') }} {{ esc.copas|miles }}</b>
+    {% if c.hasta %}
+    {% set pct = ((esc.copas - c.desde) * 100 / (c.hasta - c.desde))|round %}
+    <div class="ah-barra"><i style="width: {{ pct }}%"></i></div>
+    <small>Faltan <b>{{ (c.hasta - esc.copas)|miles }}</b> copas para <b>{{ esc.canchas[c.indice + 1].nombre }}</b></small>
+    {% else %}
+    <small>¡Llegaste a lo más alto! Sigue sumando copas para el ranking.</small>
+    {% endif %}
+  </div>
+  <div class="ah-jugar"><a class="boton primario grande-btn" href="/escalera/buscar">{{ ico('swords') }} Jugar partido</a></div>
+  <p class="ah-ayuda">Ganas ~{{ esc.victoria }} copas y pierdes ~{{ esc.derrota }}. Te buscamos un rival con copas parecidas.
+    {% if esc.piso %}No bajas de {{ esc.piso|miles }} copas (ya llegaste a esta cancha).{% endif %}</p>
+</section>
+
+<section class="tarjeta">
+  <div class="fila-tit"><h3>Sobres por tiempo</h3><small class="tenue">se ganan al ganar · el tiempo corre solo</small></div>
+  <div class="sobres-t" id="sobres-t"></div>
+</section>
+
+<div class="dos esc-dos">
+  <section class="tarjeta">
+    <div class="fila-tit"><h3>Tu equipo</h3><a class="enlace" href="/plantel">Armar plantel →</a></div>
+    <p>Media <b>{{ esc.fuerza }}</b> · Química <b>{{ esc.quimica }}</b></p>
+    {% if esc.no_disponibles %}
+    <p class="alerta aviso">{{ ico('triangle-alert') }} No pueden jugar: {% for j in esc.no_disponibles %}{{ j.nombre }} ({{ ico('ambulance') ~ ' ' ~ j.lesion if j.lesion else ico('tarjeta-roja') ~ ' ' ~ j.suspension }}){{ ', ' if not loop.last }}{% endfor %}. Cada partido cuenta como una fecha.</p>
+    {% endif %}
+  </section>
+  <section class="tarjeta">
+    <h3>Últimos partidos</h3>
+    {% for h in esc.historial %}
+    <a class="hist-esc {{ h.resultado }}" {% if h.partido %}href="/partido/{{ h.partido }}"{% endif %}>
+      <span class="he-res">{{ 'G' if h.resultado == 'victoria' else 'E' if h.resultado == 'empate' else 'P' }}</span>
+      <span class="he-rival">{{ h.rival }}</span>
+      <b>{{ h.goles[0] }}-{{ h.goles[1] }}</b>
+      <span class="he-copas">{{ '%+d'|format(h.delta) }} {{ ico('copa') }}</span>
+    </a>
+    {% else %}
+    <div class="vacio-ilus"><img src="/static/logo/vacio-partidos.webp" alt="" width="120" height="120" loading="lazy"><p><b>Todavía no juegas.</b><br>¡Sal a la cancha!</p></div>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h3>Camino de copas</h3>
+  <div class="camino">
+    {% for k in esc.canchas %}
+    {% set abierta = esc.max_copas >= k.desde %}
+    <div class="camino-paso arena-{{ k.tema }}{{ ' actual' if k.indice == c.indice }}{{ ' cerrada' if not abierta }}">
+      <span class="cp-ico">{% if abierta %}{{ insignia(k) }}{% else %}{{ insignia(k, 'bloqueada') }}<i class="cp-candado">{{ ico('lock') }}</i>{% endif %}</span>
+      <b>{{ k.nombre }}</b>
+      <small>{{ ico('copa') }} {{ k.desde|miles }}</small>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="modal" id="sobre-modal" hidden><div class="modal-caja sobre-abierto" id="sobre-caja"></div></div>
+
+<script id="datos" type="application/json">{{ datos|safe }}</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById('datos').textContent);
+  const {esc, api, toast, carta} = FGM;
+  const $ = id => document.getElementById(id);
+  let sobres = D.sobres, base = Date.now();
+  const miles = n => Math.round(n).toLocaleString('es-CL');
+  const reloj = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return h ? `${h} h ${m} min` : m ? `${m} min ${String(x).padStart(2, '0')} s` : `${x} s`; };
+
+  function pintar() {
+    const pasado = (Date.now() - base) / 1000;
+    let html = '';
+    if (!sobres.length) {   // sin sobres: un solo aviso compacto en vez de 4 cajas vacías
+      $('sobres-t').innerHTML = `<div class="st-vacio-todo"><i class="sobre-mini"></i><i class="sobre-mini super"></i><i class="sobre-mini premium"></i><p><b>Gana partidos y te llevas sobres.</b><br><small>Su tiempo corre solo y puedes guardar hasta ${D.espacios}.</small></p></div>`;
+      return;
+    }
+    for (let i = 0; i < Math.max(D.espacios, sobres.length); i++) {   // los de regalo pueden pasar de 4
+      const s = sobres[i];
+      if (!s) { html += `<div class="st vacio"><small>Espacio libre</small></div>`; continue; }
+      let resto = s.restante, estado = s.estado;
+      if (estado === 'abriendo') { resto = Math.max(0, s.restante - pasado); if (resto <= 0) estado = 'listo'; }
+      const costo = Math.ceil(resto / 60) * 15;
+      const alcanza = (+document.getElementById('monedas').dataset.valor || 0) >= costo;
+      const accion = estado === 'listo' ? `<button class="primario" data-a="abrir" data-id="${s.id}">¡Abrir!</button>`
+        : estado === 'abriendo' ? `<small class="st-reloj">${FGM_ICO('hourglass')} ${reloj(resto)}</small><button data-a="abrir-ya" data-id="${s.id}" ${alcanza ? '' : 'disabled title="No te alcanzan las monedas"'}>Abrir ya ${FGM_ICO('moneda')} ${miles(costo)}</button>`
+        : `<small>${s.horas} h</small><button data-a="abrir-ya" data-id="${s.id}" ${alcanza ? '' : 'disabled title="No te alcanzan las monedas"'}>Abrir ya ${FGM_ICO('moneda')} ${miles(costo)}</button>`;
+      html += `<div class="st ${s.tipo} ${estado}"><span class="st-ico"><i class="sobre-mini ${s.tipo}"></i></span><b>${esc(s.nombre)}</b>
+        <small class="tenue">${s.cartas} cartas · ${esc(s.cancha_nombre)}</small>${accion}</div>`;
+    }
+    $('sobres-t').innerHTML = html;
+  }
+  pintar();
+  setInterval(() => { if (sobres.some(s => s.estado === 'abriendo')) pintar(); }, 1000);
+
+  $('sobres-t').onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    b.disabled = true;
+    try {
+      const r = await api(`/api/sobres-tiempo/${b.dataset.id}/${b.dataset.a}`, {});
+      sobres = r.sobres; base = Date.now(); pintar();
+      if (r.monedas !== undefined) FGM.monedas(r.monedas);
+      if (r.cartas) mostrar(r.cartas);
+    } catch (er) { toast(er.message, {error: true}); b.disabled = false; }
+  };
+
+  // las cartas aparecen de a una
+  function mostrar(cartas) {
+    const caja = $('sobre-caja');
+    // las especiales (estrella, crack) al final, con su celebración cuando aparecen
+    const RC = FGM.RANGO_CALIDAD;
+    cartas = cartas.slice().sort((a, b) => (RC[a.calidad] || 0) - (RC[b.calidad] || 0) || a.ovr - b.ovr);
+    caja.innerHTML = `<h2>¡Sobre abierto!</h2><div class="sa-cartas">${cartas.map((c, i) =>
+      `<div class="sa-carta${c.calidad === 'estrella' || c.calidad === 'crack' ? ' calidad-' + c.calidad : ''}" style="animation-delay:${i * 0.35}s">${carta({...c, pos: c.pos}, {grande: true})}
+       ${c.calidad === 'crack' ? '<span class="etiqueta-calidad crack">CRACK</span>' : c.calidad === 'estrella' ? '<span class="etiqueta-calidad estrella">ESTRELLA</span>' : ''}
+       ${c.repetida ? '<small class="sa-rep">Repetida: sirve para mejorar</small>' : '<small class="sa-nueva">Nueva</small>'}</div>`).join('')}</div>
+      <div class="fila"><a class="boton" href="/inventario">Ver inventario</a><button class="primario" id="sa-ok">Seguir</button></div>`;
+    $('sobre-modal').hidden = false;
+    cartas.forEach((c, i) => setTimeout(() => FGM.celebrar(c.calidad, c.completo), i * 350 + 450));
+    $('sa-ok').onclick = () => { $('sobre-modal').hidden = true; };
+  }
+})();
+</script>
+{% endblock %}

@@ -169,3 +169,15 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# --- FutGolMaster ---
+# datos de las partidas y cuentas de los jugadores (NUNCA al repositorio)
+data/
+# imágenes de 365Scores y fotos: solo uso local / en el servidor
+assets/renders/
+assets/estadios/
+assets/escudos/
+assets/tecnicos/
+*.sqlite
+*.sqlite-*
+futgol.env

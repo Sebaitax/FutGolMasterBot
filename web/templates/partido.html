@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block clase_body %}pantalla-partido{% endblock %}
+{% block contenido %}
+{# Pantalla del partido. La interfaz la dibujan módulos de /static/partido/ (Preact + htm, sin compilar).
+   La versión anterior queda en partido_v1.html (?pantalla=vieja) por si hiciera falta. #}
+<section class="tarjeta marcador-vivo{{ ' con-foto' if partido.foto_estadio }}"{% if partido.foto_estadio %} style="--foto: url('{{ partido.foto_estadio }}')"{% endif %}>
+  <div class="mv-equipo">{{ escudo(partido.local, "grande") }}<span>{{ partido.local }}</span></div>
+  <div class="mv-centro" id="ui-numeros"></div>
+  <div class="mv-equipo">{{ escudo(partido.visita, "grande") }}<span>{{ partido.visita }}</span></div>
+  <p class="mv-estadio">{% if partido.arena %}{{ insignia(partido.arena) }} <b>{{ partido.arena.nombre }}</b> · {{ partido.arena.bandera|bandera('texto') }} · Partido por copas{% else %}{{ ico('estadio') }} {{ partido.estadio }}{% if partido.tipo == "amistoso" %} · <b>Amistoso</b>{% endif %}{% endif %}</p>
+</section>
+
+<div class="partido-grid">
+<section class="tarjeta">
+  <div class="controles-vivo" id="ui-controles"></div>
+
+  <div class="estadio{% if partido.arena %} arena-{{ partido.arena.tema }}{% endif %}" id="estadio">
+    <div class="pasto"></div>
+    <div class="lin medio"></div><div class="lin circulo"></div>
+    <div class="lin area izq"></div><div class="lin area der"></div>
+    <div class="lin chica izq"></div><div class="lin chica der"></div>
+    <div class="punto izq"></div><div class="punto der"></div>
+    <div class="arco izq" id="arco-izq"></div><div class="arco der" id="arco-der"></div>
+    <div id="fichas"></div>
+    <div class="pelota" id="pelota"></div>
+    <div class="aviso-jugada" id="aviso-jugada"></div>
+    <div class="anuncio" id="anuncio"></div>
+  </div>
+
+  <div id="ui-relato-actual"></div>
+  <div id="ui-tacticas"></div>
+  <div id="ui-indicadores"></div>
+  <div id="ui-relato"></div>
+</section>
+</div>
+
+<section id="post" hidden></section>
+
+<!-- pausas -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-caja" id="modal-caja"></div>
+</div>
+
+<script id="datos" type="application/json">{{ datos|safe }}</script>
+<script type="module" src="/static/partido/main.js?v={{ version }}"></script>
+<script src="/static/marcador.js?v={{ version }}"></script>
+<script src="/static/vs.js?v={{ version }}"></script>
+{% endblock %}

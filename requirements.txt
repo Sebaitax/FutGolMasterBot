@@ -1,0 +1,23 @@
+# Web local
+fastapi
+uvicorn
+jinja2
+python-multipart
+
+# Bot de Discord (en pausa)
+nextcord
+pymongo
+python-dotenv
+pillow
+
+# Scripts de datos y scraping
+pandas
+requests
+selenium
+undetected-chromedriver
+
+# Tests de la web
+httpx
+
+# Opcional: quitar el fondo de las fotos (scraper.fotos_chile --recortar)
+rembg[cpu]

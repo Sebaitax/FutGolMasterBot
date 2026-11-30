@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block clase_body %}pantalla-partido{% endblock %}
+{% block contenido %}
+{# Partido en vivo entre jugadores: misma pantalla, ritmo y animación que contra la máquina
+   (módulos de /static/partido/, Preact + htm). La versión anterior: vivo_v1.html (?pantalla=vieja). #}
+<section class="tarjeta marcador-vivo">
+  <div class="mv-equipo"><img class="escudo grande" src="/escudo/amigo/{{ vp.pids[0] }}" alt=""><span>{{ vp.local }}</span></div>
+  <div class="mv-centro" id="ui-numeros"></div>
+  <div class="mv-equipo"><img class="escudo grande" src="/escudo/amigo/{{ vp.pids[1] }}" alt=""><span>{{ vp.visita }}</span></div>
+  <p class="mv-estadio">{{ ico('punto-rojo') }} En vivo <span id="apuesta"></span> <span id="conexion" class="tenue"></span></p>
+</section>
+<div class="reacciones" id="reacciones"></div>
+<div class="reaccion-lluvia" id="lluvia"></div>
+
+<div class="partido-grid">
+<section class="tarjeta">
+  <div class="controles-vivo" id="ui-controles"></div>
+  <div class="estadio pvp" id="estadio">
+    <div class="pasto"></div>
+    <div class="lin medio"></div><div class="lin circulo"></div>
+    <div class="lin area izq"></div><div class="lin area der"></div>
+    <div class="lin chica izq"></div><div class="lin chica der"></div>
+    <div class="punto izq"></div><div class="punto der"></div>
+    <div class="arco izq" id="arco-izq"></div><div class="arco der" id="arco-der"></div>
+    <div id="fichas"></div>
+    <div class="pelota" id="pelota"></div>
+    <div class="aviso-jugada" id="aviso-jugada"></div>
+    <div class="anuncio" id="anuncio"></div>
+  </div>
+  <div id="ui-relato-actual"></div>
+  <div id="ui-tacticas"></div>
+  <div id="ui-indicadores"></div>
+  <div id="ui-relato"></div>
+</section>
+</div>
+<div class="post-acciones" id="post" hidden></div>
+
+<div class="modal" id="modal" hidden><div class="modal-caja momento" id="modal-caja"></div></div>
+<script id="datos" type="application/json">{{ datos|safe }}</script>
+<script type="module" src="/static/partido/vivo.js?v={{ version }}"></script>
+<script src="/static/marcador.js?v={{ version }}"></script>
+<script src="/static/vs.js?v={{ version }}"></script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="tarjeta centrada crear-club">
+  <h1>FutGolMaster</h1>
+  <p>Arranca en la <b>Cancha del Barrio</b> y sube cancha por cancha hasta la <b>Primera División</b>.
+    Ganas copas al ganar y las pierdes al perder; cada victoria te da un sobre con jugadores de tu liga.</p>
+  <form method="post" action="/crear">
+    <input name="nombre_club" placeholder="Nombre de tu club" maxlength="40" required autofocus>
+    <p class="tenue crear-pais-titulo">Elige tu país: tu plantel, tus rivales y tus sobres salen de su liga.</p>
+    <div class="crear-paises">
+      {% for p in paises %}
+      <label class="crear-pais"><input type="radio" name="pais" value="{{ p.clave }}" {{ 'checked' if loop.first }}>
+        <span><i>{{ p.bandera|bandera }}</i>{{ p.nombre }}</span></label>
+      {% endfor %}
+    </div>
+    <button class="primario grande-btn">Crear club</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="tarjeta">
+  <h2>Sobres</h2>
+  <p class="tenue">{% if cancha.indice >= 3 %}Las cartas salen de <b>todas las ligas y equipos</b>{% else %}Las cartas son de <b>tu liga ({{ cancha.bandera|bandera('texto') }} {{ cancha.pais }})</b>; desde la Décima División salen de todas las ligas{% endif %}, y su calidad depende de tu cancha
+    (<b>{{ cancha.nombre }}</b>): mientras más subas, mejores jugadores.</p>
+  <ul class="calidades">{% for k, txt in calidades.items() %}<li><span class="punto {{ k }}"></span><b>{{ k|capitalize }}</b>: {{ txt|lower }}</li>{% endfor %}</ul>
+  <p class="tenue">Además pueden salir <b>escudos y estadios de colección</b> (tienes {{ objetos_tengo }} de {{ objetos_total }}). Se equipan en tu club desde el Inventario o el Perfil.</p>
+  <div class="sobres">
+    <div class="sobre-prod gratis" id="prod-gratis">
+      <div class="sobre-arte gratis" role="img" aria-label="Sobre gratis"></div>
+      <h3>Carta gratis</h3><small class="tenue sobre-cartas">1 carta</small>
+      <button class="primario" id="btn-gratis" data-espera="{{ espera_gratis }}">Reclamar</button>
+      <small class="tenue">Una cada 8 horas. Las repetidas sirven para mejorar.</small>
+    </div>
+    {% for clave, s in sobres.items() %}
+    <div class="sobre-prod {{ clave }}">
+      <div class="sobre-arte {{ clave }}" role="img" aria-label="{{ s.nombre }}"></div>
+      <h3>{{ s.nombre }}</h3><small class="tenue sobre-cartas">{{ s.cartas }} cartas</small>
+      <button class="primario abrir" data-clave="{{ clave }}" data-precio="{{ s.precio }}">{{ ico('moneda') }} {{ s.precio|miles }}</button>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- apertura: una carta a la vez -->
+<div class="apertura" id="apertura" hidden>
+  <button class="ap-saltar enlace" id="ap-saltar">Saltar {{ ico('skip-forward') }}</button>
+  <div class="ap-escena">
+    <div class="ap-pila" id="ap-pila"></div>
+    <div class="ap-sobre" id="ap-sobre">
+      <div class="ap-tira"></div>
+      <small id="ap-nombre"></small>
+    </div>
+  </div>
+  <p class="ap-ayuda" id="ap-ayuda"></p>
+  <div class="ap-reveladas" id="ap-reveladas"></div>
+  <div class="ap-botones" id="ap-botones" hidden>
+    <a class="boton" href="/plantel">Ir al plantel</a>
+    <button class="primario" id="ap-cerrar">Seguir comprando</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const {carta, reanimar, api, toast, confeti, esc} = FGM;
+  const SND = window.FGM_SONIDO.sobre;
+  const $ = id => document.getElementById(id);
+  const ap = $('apertura'), sobre = $('ap-sobre'), pila = $('ap-pila'), reveladas = $('ap-reveladas'), ayuda = $('ap-ayuda');
+  const RANGO = {bronce: 0, plata: 1, oro: 2};
+  let cola = [], total = 0, estado = 'cerrado';
+
+  function actualizarBotones() {
+    const m = +$('monedas').dataset.valor;
+    document.querySelectorAll('.abrir').forEach(b => b.disabled = m < +b.dataset.precio);
+  }
+
+  let comprando = false;
+  document.querySelectorAll('.abrir').forEach(b => b.onclick = async () => {
+    if (comprando || estado !== 'cerrado') return;   // doble toque: un solo sobre
+    comprando = true;
+    let r;
+    try { r = await api('/api/sobre/' + b.dataset.clave); }
+    catch (e) { toast(e.message, {error: true}); return; }
+    finally { comprando = false; }
+    FGM.monedas(r.monedas);
+    abrir(b.dataset.clave, b.closest('.sobre-prod').querySelector('h3').textContent, r.cartas.concat(r.objetos || []));
+  });
+
+  // 1) el sobre cerrado
+  // cara de un objeto de colección dentro de la apertura
+  function caraObjeto(o) {
+    return `<div class="obj-cara obj-cara-${o.tipo} ${o.nivel}">${FGM.objeto(o, true)}</div>` +
+      `<p><b>${o.tipo === 'escudo' ? 'Escudo' : 'Estadio'} de colección</b><br><small>${esc(o.nombre)}${o.capacidad ? ' · ' + o.capacidad.toLocaleString('es-CL') + ' personas' : ''}</small></p>`;
+  }
+
+  function abrir(clave, nombre, cartas) {
+    // de menor a mayor: la mejor carta sale al final
+    // de menor a mayor; a igual rareza, los objetos de colección al final
+    // las especiales (estrella, crack) al final, para el suspenso
+    const RC = FGM.RANGO_CALIDAD;
+    cola = cartas.slice().sort((a, b) => (RC[a.calidad] || 0) - (RC[b.calidad] || 0) || RANGO[a.nivel] - RANGO[b.nivel] || (a.ovr || 999) - (b.ovr || 999));
+    total = cola.length;
+    pila.innerHTML = ''; reveladas.innerHTML = '';
+    $('ap-botones').hidden = true; $('ap-saltar').hidden = false;
+    $('ap-nombre').textContent = nombre;
+    sobre.className = 'ap-sobre ' + clave;
+    if (cola.some(c => c.nivel === 'oro' || c.calidad === 'estrella' || c.calidad === 'crack')) sobre.classList.add('brilla');
+    if (cola.some(c => c.calidad === 'crack')) sobre.classList.add('brilla-crack');
+    ap.hidden = false;
+    reanimar(sobre, 'agita');
+    SND.agitar();
+    ayuda.textContent = 'Toca el sobre para abrirlo';
+    estado = 'sobre';
+  }
+
+  // 2) se rompe y aparece la pila boca abajo
+  sobre.onclick = () => {
+    if (estado !== 'sobre') return;
+    estado = 'animando';
+    sobre.classList.add('rompe');
+    SND.rasgar();
+    setTimeout(() => {
+      cola.forEach((c, i) => {
+        const el = document.createElement('div');
+        el.className = 'pcarta';
+        el.style.zIndex = total - i;
+        el.style.setProperty('--i', i);
+        el.innerHTML = `<div class="p-int">
+            <div class="cara dorso ${c.nivel}"><span>FGM</span></div>
+            <div class="cara frente">${c.tipo ? caraObjeto(c) : carta(c, {grande: true}) + `<p>${esc(c.completo)}<br><small>${esc(c.club)} · ${esc(FGM.pos(c.pos))}</small></p>`}</div>
+          </div>`;
+        pila.appendChild(el);
+      });
+      estado = 'pila';
+      prepararSiguiente();
+    }, 650);
+  };
+
+  function prepararSiguiente() {
+    const arriba = pila.querySelector('.pcarta:not(.fuera)');
+    if (!arriba) { terminar(); return; }
+    const n = total - cola.length + 1;
+    const c = cola[0];
+    // anticipo: la última carta, si es oro, brilla por detrás
+    if (cola.length === 1 && c.nivel !== 'bronce') arriba.classList.add('anticipo-' + c.nivel);
+    ayuda.innerHTML = `Toca la carta · <b>${n} / ${total}</b>`;
+  }
+
+  // 3) tocar: primero se da vuelta, después se va a la fila de reveladas
+  pila.onclick = () => {
+    if (estado !== 'pila') return;
+    const arriba = pila.querySelector('.pcarta:not(.fuera)');
+    if (!arriba) return;
+    const c = cola[0];
+    if (!arriba.classList.contains('volteada')) {
+      arriba.classList.add('volteada');
+      SND.voltear();
+      setTimeout(() => SND.revelar(c.tipo ? (c.nivel || 'plata') : c.nivel), 250);
+      if (c.calidad === 'estrella' || c.calidad === 'crack') {
+        arriba.classList.add('calidad-' + c.calidad);
+        setTimeout(() => { reanimar(ap, 'destello'); FGM.celebrar(c.calidad, c.completo); }, 350);
+      } else if (c.nivel === 'oro') { setTimeout(() => { confeti(90); reanimar(ap, 'destello'); }, 350); }
+      ayuda.innerHTML = cola.length > 1 ? `Toca para la siguiente · <b>${total - cola.length + 1} / ${total}</b>` : 'Toca para terminar';
+      return;
+    }
+    estado = 'animando';
+    arriba.classList.add('fuera');
+    SND.deslizar();
+    cola.shift();
+    setTimeout(() => {
+      arriba.remove();
+      agregarRevelada(c);
+      estado = 'pila';
+      prepararSiguiente();
+    }, 450);
+  };
+
+  function agregarRevelada(c) {
+    const div = document.createElement('div');
+    div.className = 'ap-mini' + (c.calidad === 'estrella' || c.calidad === 'crack' ? ' calidad-' + c.calidad : '');
+    div.innerHTML = c.tipo ? FGM.objeto(c) : carta(c) + (c.calidad === 'estrella' || c.calidad === 'crack'
+      ? `<span class="etiqueta-calidad ${c.calidad}">${c.calidad === 'crack' ? 'CRACK' : 'ESTRELLA'}</span>` : '');
+    reveladas.appendChild(div);
+  }
+
+  function terminar() {
+    estado = 'fin';
+    $('ap-saltar').hidden = true;
+    ayuda.textContent = '¡Listo! Las cartas ya están en tu plantel.';
+    reveladas.classList.add('final');
+    SND.final();
+    $('ap-botones').hidden = false;
+  }
+
+  $('ap-saltar').onclick = () => {
+    if (estado === 'sobre') sobre.click();
+    const resto = () => {
+      if (estado === 'animando') { setTimeout(resto, 120); return; }
+      pila.innerHTML = '';
+      if (cola.some(c => c.nivel === 'oro')) confeti(90);
+      cola.forEach(agregarRevelada);
+      cola = [];
+      terminar();
+    };
+    resto();
+  };
+
+  $('ap-cerrar').onclick = () => { if (estado !== 'fin') return; ap.hidden = true; estado = 'cerrado'; actualizarBotones(); };
+
+  // ---------- carta gratis cada 8 horas (cuenta regresiva)
+  const btnGratis = $('btn-gratis');
+  let finEspera = Date.now() + (+btnGratis.dataset.espera) * 1000;
+  function relojGratis() {
+    const resta = Math.max(0, Math.round((finEspera - Date.now()) / 1000));
+    btnGratis.disabled = resta > 0;
+    btnGratis.innerHTML = resta > 0
+      ? `${FGM_ICO('hourglass')} ${Math.floor(resta / 3600)}:${String(Math.floor(resta / 60) % 60).padStart(2, '0')}:${String(resta % 60).padStart(2, '0')}`
+      : FGM_ICO('gift') + ' Reclamar';
+    $('prod-gratis').classList.toggle('lista', resta === 0);
+  }
+  setInterval(relojGratis, 1000);
+  relojGratis();
+  btnGratis.onclick = async () => {
+    let r;
+    try { r = await api('/api/carta-gratis'); }
+    catch (e) { toast(e.message, {error: true}); return; }
+    finEspera = Date.now() + r.espera * 1000;
+    relojGratis();
+    FGM.monedas(r.monedas);
+    abrir('gratis', 'Carta gratis', r.cartas);
+  };
+  actualizarBotones();
+})();
+</script>
+{% endblock %}
